@@ -23,6 +23,7 @@ create table if not exists toot_tolbor (
 );
 
 alter table toot_tolbor enable row level security;
+-- Нийтэд нээлттэй бодлого үүсгэхгүй (регистр, утас агуулдаг). Зөвхөн SQL Editor / service_role.
 
 alter table toot_tolbor add column if not exists utas text;
 alter table toot_tolbor add column if not exists orts text;
@@ -42,16 +43,10 @@ create index if not exists toot_tolbor_utas_idx on toot_tolbor (sar, utas);
 create index if not exists toot_tolbor_sar_idx on toot_tolbor (sar);
 
 drop policy if exists "public read" on toot_tolbor;
-create policy "public read" on toot_tolbor
-  for select using (true);
 
 drop policy if exists "public write" on toot_tolbor;
-create policy "public write" on toot_tolbor
-  for insert with check (true);
 
 drop policy if exists "public update" on toot_tolbor;
-create policy "public update" on toot_tolbor
-  for update using (true);
 
 create table if not exists toot_zadargaa (
   id bigserial primary key,
@@ -83,13 +78,7 @@ create index if not exists toot_zadargaa_utas_idx on toot_zadargaa (sar, utas);
 create index if not exists toot_zadargaa_toot_idx on toot_zadargaa (sar, toot);
 
 drop policy if exists "public read" on toot_zadargaa;
-create policy "public read" on toot_zadargaa
-  for select using (true);
 
 drop policy if exists "public write" on toot_zadargaa;
-create policy "public write" on toot_zadargaa
-  for insert with check (true);
 
 drop policy if exists "public update" on toot_zadargaa;
-create policy "public update" on toot_zadargaa
-  for update using (true);

@@ -104,22 +104,50 @@ alter table qpay_invoices enable row level security;
 
 alter table water_bills enable row level security;
 
--- Айлууд зөвхөн get_bill / list_months RPC-ээр (security definer) уншина.
--- Шууд хүснэгтэд хандах эрхийг зөвхөн нэвтэрсэн админд өгнө. Өмнө нь энд
--- "public" (anon) уншиж/бичиж болох бодлого байсан: publishable key-тэй хэн ч
--- бүх айлын мэдээллийг харж, paid = true болгох боломжтой байв.
+-- Айлууд зөвхөн list_months / get_bills / get_bill RPC-ээр (security definer) уншина.
+-- Хүснэгтэд шууд хандах эрхийг зөвхөн admin_users жагсаалтад байгаа хүнд өгнө.
+-- ("to authenticated using (true)" хангалтгүй: signup нээлттэй үед хэн ч бүртгүүлж
+-- нэвтрээд бүх мэдээллийг өөрчилж чадна.)
+-- Дэлгэрэнгүйг supabase/migrations/20261115000000_admin_only_rls.sql-ээс харна уу.
+--
+-- Admin нэмэх:
+--   insert into public.admin_users (user_id)
+--   select id from auth.users where email = 'АДМИНЫ_EMAIL';
+
+create table if not exists public.admin_users (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.admin_users enable row level security;
+revoke all on public.admin_users from anon, authenticated;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.admin_users where user_id = auth.uid());
+$$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
 drop policy if exists "public read" on water_bills;
 drop policy if exists "public write" on water_bills;
 drop policy if exists "public update" on water_bills;
 
 drop policy if exists "admin read" on water_bills;
 create policy "admin read" on water_bills
-  for select to authenticated using (true);
+  for select to authenticated using (public.is_admin());
 
 drop policy if exists "admin write" on water_bills;
 create policy "admin write" on water_bills
-  for insert to authenticated with check (true);
+  for insert to authenticated with check (public.is_admin());
 
 drop policy if exists "admin update" on water_bills;
 create policy "admin update" on water_bills
-  for update to authenticated using (true) with check (true);
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+revoke all on water_bills from anon;
+revoke all on qpay_invoices from anon, authenticated;

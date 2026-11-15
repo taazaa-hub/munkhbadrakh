@@ -92,7 +92,17 @@ SQL Editor дээр `import_2026_08_zadargaa.sql` файлын агуулгыг 
 Admin upload нь файл дотор байгаа бүх сарын баганыг (`1-р сар`, `2-р сар`, ... `8 сар`) автоматаар уншаад `toot_tolbor` хүснэгтэд upsert хийнэ.
 
 ## Аюулгүй байдлын санамж
-Одоогийн тохиргоо `anon key`-г шууд ашигладаг тул `admin.html`-ийн линкийг зөвхөн итгэмжлэгдсэн хүмүүст өгнө үү.
+- Айлууд (`index.html`) хүснэгтэд шууд хандахгүй, зөвхөн `list_months` / `get_bills` RPC-ээр уншина.
+- `water_bills` хүснэгтийг уншиж/бичих эрх зөвхөн **`admin_users`** жагсаалтад байгаа хэрэглэгчид бий
+  (`supabase/migrations/20261115000000_admin_only_rls.sql`). Нэвтэрсэн ч жагсаалтад байхгүй бол юу ч харахгүй.
+- Migration-ийг ажиллуулсны дараа admin-ыг SQL Editor дээр нэмнэ (үгүй бол `admin.html` дата харахгүй):
+
+  ```sql
+  insert into public.admin_users (user_id)
+  select id from auth.users where email = 'АДМИНЫ_EMAIL';
+  ```
+
+- Supabase Dashboard → Authentication → Sign In / Providers дээр **"Allow new users to sign up"**-г унтраахыг зөвлөж байна.
 
 ## QPay Edge Function тохиргоо
 
