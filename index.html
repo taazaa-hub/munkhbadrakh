@@ -954,12 +954,9 @@ function render(row){
   document.getElementById('r-name').textContent = [row.ovog, row.ner].filter(Boolean).join(' ');
   document.getElementById('r-area').textContent = fmt(row.niit_hemjee);
 
-  const payBadge = document.getElementById('r-pay-status');
-  if (row.paid){
-    payBadge.innerHTML = '<span class="status-badge paid">Төлсөн</span>';
-  } else {
-    payBadge.innerHTML = '<span class="status-badge unpaid">Төлөгдөөгүй</span>';
-  }
+  document.getElementById('r-pay-status').innerHTML = row.paid
+    ? '<span class="status-badge paid">Төлсөн</span>'
+    : '';
 
   const isSummaryOnly = (row.niit_us_tolbor === null || row.niit_us_tolbor === undefined) &&
                         (row.dulaan_niit === null || row.dulaan_niit === undefined);
