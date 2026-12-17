@@ -728,13 +728,6 @@
         <span id="r-pay-status"></span>
       </div>
 
-      <div id="r-summary-view" class="summary-view" style="display:none;">
-        <div class="line"><div class="k">Тооцоологдсон төлбөр</div><div class="v" id="r-sum-tolbor"></div></div>
-        <div class="line"><div class="k">Төлсөн дүн</div><div class="v" id="r-sum-tololt"></div></div>
-        <div class="subtotal"><div class="k">Үлдэгдэл</div><div class="v" id="r-sum-uldegdel"></div></div>
-        <div class="note">Энэ сард тоолуурын дэлгэрэнгүй задаргаа алга, зөвхөн мөнгөн дүнгийн товч харагдаж байна.</div>
-      </div>
-
       <div id="r-detail-view">
       <div class="section">
         <div class="section-title"><span class="dot"></span>Хэрэглээний ус</div>
@@ -838,6 +831,16 @@
         <div class="line"><div class="k">Конторын суурь хураамж</div><div class="v" id="r-kontor-suuri"></div></div>
         <div class="line"><div class="k">НӨАТ</div><div class="v" id="r-noat"></div></div>
       </div>
+      </div>
+
+      <!-- Тухайн сарын төлбөр, төлөлт, өмнөх саруудаас шилжсэн үлдэгдэл.
+           Задаргаатай сард задаргааны ДООР, задаргаагүй сард ганцаараа харагдана. -->
+      <div id="r-summary-view" class="summary-view" style="display:none;">
+        <div class="line" id="r-sum-prev-row"><div class="k">Өмнөх саруудын үлдэгдэл</div><div class="v" id="r-sum-prev"></div></div>
+        <div class="line"><div class="k">Энэ сарын төлбөр</div><div class="v" id="r-sum-tolbor"></div></div>
+        <div class="line"><div class="k">Төлсөн дүн</div><div class="v" id="r-sum-tololt"></div></div>
+        <div class="subtotal"><div class="k">Үлдэгдэл</div><div class="v" id="r-sum-uldegdel"></div></div>
+        <div class="note" id="r-sum-note">Энэ сард тоолуурын дэлгэрэнгүй задаргаа алга, зөвхөн мөнгөн дүнгийн товч харагдаж байна.</div>
       </div>
 
       <div class="total">
@@ -1002,19 +1005,29 @@ function render(row){
   const isSummaryOnly = (row.niit_us_tolbor === null || row.niit_us_tolbor === undefined) &&
                         (row.dulaan_niit === null || row.dulaan_niit === undefined);
 
+  // Төлбөр / төлөлт / үлдэгдлийн хэсэг: задаргаагүй сард ганцаараа, задаргаатай
+  // сард үлдэгдэл эсвэл төлөлт бүртгэгдсэн бол задаргааны доор харагдана.
+  const hasMoney = hasBalance(row) || (row.tolson_dun !== null && row.tolson_dun !== undefined);
+  document.getElementById('r-summary-view').style.display = (isSummaryOnly || hasMoney) ? 'block' : 'none';
+  document.getElementById('r-sum-note').style.display = isSummaryOnly ? 'block' : 'none';
+  document.getElementById('r-sum-tolbor').textContent = fmt(row.niit_tolbor) + ' ₮';
+  document.getElementById('r-sum-tololt').textContent = fmt(row.tolson_dun ?? 0) + ' ₮';
+  document.getElementById('r-sum-uldegdel').textContent = fmt(payable(row)) + ' ₮';
+  // Өмнөх үлдэгдэл = үлдэгдэл − энэ сарын төлбөр + төлсөн дүн
+  const prev = hasBalance(row)
+    ? Number(row.uldegdel) - Number(row.niit_tolbor ?? 0) + Number(row.tolson_dun ?? 0)
+    : null;
+  document.getElementById('r-sum-prev-row').style.display = (prev !== null && Math.abs(prev) >= 1) ? 'flex' : 'none';
+  document.getElementById('r-sum-prev').textContent = fmt(Math.round(prev ?? 0)) + ' ₮';
+
   if (isSummaryOnly){
-    document.getElementById('r-summary-view').style.display = 'block';
     document.getElementById('r-detail-view').style.display = 'none';
-    document.getElementById('r-sum-tolbor').textContent = fmt(row.niit_tolbor) + ' ₮';
-    document.getElementById('r-sum-tololt').textContent = fmt(row.tolson_dun) + ' ₮';
-    document.getElementById('r-sum-uldegdel').textContent = fmt(row.uldegdel) + ' ₮';
     document.getElementById('r-grand-total').innerHTML = fmt(payable(row)) + ' <span class="unit">₮</span>';
     document.getElementById('r-pay-utga').textContent = row.toot;
     statusEl.style.display = 'none';
     resultEl.classList.add('show');
     return;
   } else {
-    document.getElementById('r-summary-view').style.display = 'none';
     document.getElementById('r-detail-view').style.display = 'block';
   }
 
