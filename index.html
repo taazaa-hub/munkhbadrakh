@@ -225,6 +225,18 @@
     border-color:var(--primary);
     color:var(--on-primary);
   }
+  .toot-picker .total{
+    flex-basis:100%;
+    font-size:var(--fs-sm);
+    color:var(--text-2);
+  }
+  .toot-picker .total b{ font-family:var(--font-mono); color:var(--text); }
+  .linked-toot{
+    padding:var(--space-2) var(--pad-x) 0;
+    font-size:var(--fs-sm);
+    color:var(--text-2);
+  }
+  .linked-toot b{ font-family:var(--font-mono); color:var(--text); font-weight:600; }
 
   /* ── Receipt ────────────────────────────────────────────────────────── */
   .receipt-head{
@@ -710,6 +722,7 @@
         <div class="toot" id="r-toot"></div>
         <div class="name" id="r-name"></div>
       </div>
+      <div class="linked-toot" id="r-linked" style="display:none;"></div>
       <div class="area-row">
         <span>Талбай: <span id="r-area"></span> м.кв</span>
         <span id="r-pay-status"></span>
@@ -936,10 +949,16 @@ function renderPicker(){
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'copy-btn' + (currentRow && r.toot === currentRow.toot ? ' active' : '');
-    b.textContent = r.toot;
+    b.textContent = r.holbootoi ? r.toot + ' + ' + r.holbootoi : r.toot;
     b.addEventListener('click', () => render(r));
     tootPickerEl.appendChild(b);
   });
+  // Энэ утсанд бүртгэлтэй бүх тоотын төлбөрийг нэгтгэж харуулна.
+  const total = currentRows.reduce((s, r) => s + (Number(r.niit_tolbor) || 0), 0);
+  const t = document.createElement('div');
+  t.className = 'total';
+  t.innerHTML = currentRows.length + ' тоот — нийт төлбөр: <b>' + fmt(total) + ' ₮</b>';
+  tootPickerEl.appendChild(t);
   tootPickerEl.style.display = 'flex';
 }
 
@@ -951,6 +970,15 @@ function render(row){
   document.getElementById('qpayBox').style.display =
     (!row.paid && Number(row.niit_tolbor) > 0) ? 'block' : 'none';
   document.getElementById('r-toot').textContent = 'Тоот ' + row.toot;
+  // Гараж / зогсоол зэрэг энэ тоотод хамт тооцогддог дугаарууд.
+  const linkedEl = document.getElementById('r-linked');
+  if (row.holbootoi){
+    linkedEl.innerHTML = 'Хамт тооцсон (гараж, зогсоол г.м.): <b></b>';
+    linkedEl.querySelector('b').textContent = row.holbootoi;
+    linkedEl.style.display = 'block';
+  } else {
+    linkedEl.style.display = 'none';
+  }
   document.getElementById('r-name').textContent = [row.ovog, row.ner].filter(Boolean).join(' ');
   document.getElementById('r-area').textContent = fmt(row.niit_hemjee);
 

@@ -320,10 +320,17 @@ function findCol(rows, predicate, maxRow){
 
 // Тоот мөр мөн эсэх: тоот нь 3-8 оронтой бүхэл тоо байх ёстой. Ингэснээр
 // нийлбэр мөр, "№" багана, давхарын дугаар зэрэгт хууртахгүй.
-function isTootValue(v){
-  if (v === null || v === undefined || v === '') return false;
-  return /^\d{3,8}$/.test(String(v).trim());
+// "80407-8008,8009" хэлбэрийн тоот: зураасын өмнөх нь байрны тоот, араас нь
+// тухайн айлд хамт тооцогддог гараж/зогсоолын дугаарууд. Нэг дүнтэй тул
+// { toot:'80407', holbootoi:'8008, 8009' } болгож нэг мөрөөр импортлоно.
+const TOOT_RE = /^(\d{3,8})(?:\s*-\s*(\d+(?:\s*,\s*\d+)*))?$/;
+function parseToot(v){
+  if (v === null || v === undefined || v === '') return null;
+  const m = String(v).trim().match(TOOT_RE);
+  if (!m) return null;
+  return { toot: m[1], holbootoi: m[2] ? m[2].split(',').map(s => s.trim()).join(', ') : null };
 }
+function isTootValue(v){ return parseToot(v) !== null; }
 
 function countTootRows(rows, tootCol){
   let n = 0;
@@ -440,10 +447,11 @@ function put(obj, key, value){ if (value !== undefined && value !== null) obj[ke
 function buildDetailRows(rows, col, sar){
   const out = [];
   for (const row of rows){
-    if (!row || !isTootValue(row[col.toot])) continue;
+    const t = row ? parseToot(row[col.toot]) : null;
+    if (!t) continue;
     const r = {
       sar,
-      toot: String(row[col.toot]).trim(),
+      toot: t.toot,
       suuri_huraamj: num(row[col.suuri]),
       hooiten_umnoh: num(row[col.cold]),
       hooiten_odoo:  num(row[col.cold + 1]),
@@ -461,6 +469,7 @@ function buildDetailRows(rows, col, sar){
     // "Нийт төлбөр"-ийг нэгтгэл файл ч бичдэг тул хоосон нүд байвал огт
     // илгээхгүй — өмнө нь орсон зөв дүнг null-аар дарж бичихээс сэргийлнэ.
     put(r, 'niit_tolbor', num(row[col.grandTot]));
+    put(r, 'holbootoi', t.holbootoi);
     if (col.utas !== -1) put(r, 'utas', cleanPhone(row[col.utas]));
     if (col.area !== -1) put(r, 'niit_hemjee', num(row[col.area]));
     if (col.ovog !== -1 && row[col.ovog]) put(r, 'ovog', String(row[col.ovog]).trim());
@@ -473,8 +482,9 @@ function buildDetailRows(rows, col, sar){
 function buildSummaryRows(rows, col, year, months){
   const out = [];
   for (const row of rows){
-    if (!row || !isTootValue(row[col.toot])) continue;
-    const toot = String(row[col.toot]).trim();
+    const t = row ? parseToot(row[col.toot]) : null;
+    if (!t) continue;
+    const toot = t.toot;
     const utas = (col.utas !== -1) ? cleanPhone(row[col.utas]) : null;
     const ovog = (col.ovog !== -1 && row[col.ovog]) ? String(row[col.ovog]).trim() : null;
     const ner  = (col.ner  !== -1 && row[col.ner])  ? String(row[col.ner]).trim()  : null;
@@ -497,6 +507,7 @@ function buildSummaryRows(rows, col, year, months){
         uldegdel: uldeg,
       };
       put(r, 'utas', utas);
+      put(r, 'holbootoi', t.holbootoi);
       put(r, 'ovog', ovog);
       put(r, 'ner', ner);
       out.push(r);
