@@ -37,10 +37,12 @@ async function getToken(): Promise<string> {
   return d.access_token;
 }
 
-// Хэдийг төлүүлэх вэ? Одоо хуудсан дээр харагддаг "Нийт төлбөл зохих дүн"-г авна.
-// Хэрвээ үлдэгдлээр нь төлүүлэх бол энд солино.
-function computeAmount(bill: { niit_tolbor: number | null }): number {
-  return Math.round(Number(bill.niit_tolbor ?? 0));
+// Хэдийг төлүүлэх вэ? index.html-ийн payable()-тэй ЯГ ижил дүрэм:
+// үлдэгдэл (өмнөх саруудын өр орсон) байвал түүнийг, үгүй бол тухайн сарын төлбөрийг.
+function computeAmount(bill: { niit_tolbor: number | null; uldegdel?: number | string | null }): number {
+  const u = bill.uldegdel;
+  const v = (u !== null && u !== undefined && u !== "") ? Number(u) : Number(bill.niit_tolbor ?? 0);
+  return Math.round(v);
 }
 
 Deno.serve(async (req) => {
@@ -74,7 +76,7 @@ Deno.serve(async (req) => {
       console.error("water_bills select error", billErr);
       return json({ error: "Серверийн алдаа" }, 500);
     }
-    const list = (bills ?? []) as { toot: string; niit_tolbor: number | null; paid: boolean | null }[];
+    const list = (bills ?? []) as { toot: string; niit_tolbor: number | null; uldegdel?: number | string | null; paid: boolean | null }[];
     const bill = toot ? list.find((b) => String(b.toot) === toot) : list[0];
     if (!bill) return json({ error: "Бүртгэл олдсонгүй" }, 404);
     if (bill.paid) return json({ error: "Энэ сарын төлбөр төлөгдсөн байна" }, 409);
